@@ -1,0 +1,26 @@
+date,category,amount,description
+2025-01-03,Food,-42.10,Grocery store
+2025-01-05,Transport,-15.00,Bus pass
+2025-01-08,Income,3200.00,Salary
+2025-01-12,Food,-58.30,Restaurant
+2025-01-15,Utilities,-120.00,Electric bill
+2025-01-18,Entertainment,-35.00,Movie
+2025-01-22,Food,-30.50,Quick lunch
+2025-01-25,Health,-45.00,Pharmacy
+2025-02-01,Income,3200.00,Salary
+2025-02-04,Food,-48.00,Grocery store
+2025-02-07,Transport,-22.50,Rideshare
+2025-02-10,Food,-65.00,Dinner out
+2025-02-14,Utilities,-118.00,Electric bill
+2025-02-19,Entertainment,-50.00,Concert
+2025-02-23,Food,-38.25,Brunch
+2025-02-28,Shopping,-89.99,Clothing
+2025-03-02,Income,3250.00,Salary
+2025-03-05,Food,-44.00,Grocery store
+2025-03-09,Transport,-18.00,Gas
+2025-03-12,Food,-52.00,Restaurant
+2025-03-16,Utilities,-122.00,Electric bill
+2025-03-20,Health,-200.00,Doctor visit
+2025-03-24,Food,-29.00,Lunch
+2025-03-27,Entertainment,-25.00,Streaming
+2025-03-30,Savings,-500.00,Transfer to savings

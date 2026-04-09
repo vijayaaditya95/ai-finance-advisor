@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Finance Advisor</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+      :root {
+        --bg: #0f1419;
+        --surface: #1a2332;
+        --border: #2d3a4d;
+        --text: #e8eef5;
+        --muted: #8b9cb3;
+        --accent: #3d9eff;
+        --good: #4ade80;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        overflow-x: clip;
+      }
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        padding: clamp(0.75rem, 3vw, 1.5rem);
+        max-width: 960px;
+        width: 100%;
+        margin-left: auto;
+        margin-right: auto;
+        overflow-x: clip;
+      }
+      #main {
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+      }
+      h1 {
+        margin: 0 0 0.25rem;
+      }
+      .tag {
+        color: var(--muted);
+        font-size: 0.9rem;
+        overflow-wrap: anywhere;
+      }
+      .tag code {
+        font-size: 0.85em;
+        overflow-wrap: anywhere;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        margin-bottom: 1rem;
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+        width: 100%;
+        max-width: 100%;
+      }
+      .stat.card {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        min-width: 0;
+      }
+      .stat .l {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        color: var(--muted);
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+        hyphens: auto;
+      }
+      .stat .v {
+        font-size: clamp(1rem, 4vw, 1.2rem);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+        line-height: 1.2;
+      }
+      .stat .v.good {
+        color: var(--good);
+      }
+      .stat .v.accent {
+        color: var(--accent);
+      }
+      .err {
+        color: #f87171;
+        padding: 0.75rem;
+        border: 1px solid #f87171;
+        border-radius: 8px;
+        margin-bottom: 1rem;
+        overflow-wrap: anywhere;
+        max-width: 100%;
+      }
+      button,
+      label.btn {
+        cursor: pointer;
+        font-family: inherit;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        padding: 0.45rem 0.9rem;
+        border-radius: 8px;
+      }
+      label.btn input {
+        display: none;
+      }
+      ul.alerts {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+      }
+      ul.alerts li {
+        padding: 0.5rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        margin-bottom: 0.5rem;
+        font-size: 0.9rem;
+      }
+      ul.alerts li span {
+        color: var(--muted);
+        display: block;
+        font-size: 0.88rem;
+        overflow-wrap: anywhere;
+      }
+      ul.alerts li strong {
+        overflow-wrap: anywhere;
+      }
+      .chart-wrap {
+        position: relative;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+        height: min(280px, 55vw);
+        min-height: 220px;
+        overflow: hidden;
+      }
+      .chart-wrap canvas {
+        max-width: 100% !important;
+      }
+      .upload-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem 0.75rem;
+        max-width: 100%;
+      }
+      #table {
+        overflow-x: auto;
+        max-width: 100%;
+        -webkit-overflow-scrolling: touch;
+      }
+      table {
+        width: 100%;
+        max-width: 100%;
+        border-collapse: collapse;
+        font-size: 0.88rem;
+        table-layout: fixed;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 0.4rem;
+        border-bottom: 1px solid var(--border);
+        overflow-wrap: anywhere;
+        word-break: break-word;
+      }
+      td:first-child {
+        width: 38%;
+      }
+      th {
+        color: var(--muted);
+        font-size: 0.72rem;
+        text-transform: uppercase;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>AI Finance Advisor</h1>
+    <p class="tag">Open <code>http://127.0.0.1:5000</code> — API + dashboard (no separate frontend build).</p>
+    <div id="err" class="err" style="display: none"></div>
+    <div class="card">
+      <p style="margin: 0 0 0.5rem; overflow-wrap: anywhere">Upload CSV: date, category, amount, description</p>
+      <div class="upload-row">
+        <label class="btn">Choose file<input id="file" type="file" accept=".csv,text/csv" /></label>
+        <span id="upmsg" style="color: var(--muted); font-size: 0.88rem; flex: 1; min-width: 0"></span>
+      </div>
+    </div>
+    <p><button type="button" id="refresh">Refresh</button></p>
+    <div id="main" style="display: none">
+      <div class="grid" id="stats"></div>
+      <div class="card">
+        <h2 style="margin: 0 0 0.5rem; font-size: 1rem">Insights</h2>
+        <ul class="alerts" id="alerts"></ul>
+      </div>
+      <div class="card">
+        <h2 style="margin: 0 0 0.5rem; font-size: 1rem">Income vs expenses</h2>
+        <div class="chart-wrap"><canvas id="c1"></canvas></div>
+      </div>
+      <div class="card">
+        <h2 style="margin: 0 0 0.5rem; font-size: 1rem">Categories</h2>
+        <div class="chart-wrap"><canvas id="c2"></canvas></div>
+      </div>
+      <div class="card">
+        <h2 style="margin: 0 0 0.5rem; font-size: 1rem">Expense breakdown</h2>
+        <div id="table"></div>
+      </div>
+    </div>
+    <p id="loading" class="tag">Loading…</p>
+    <script>
+      const fmt = (n) =>
+        n == null || Number.isNaN(n)
+          ? "—"
+          : new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" }).format(n);
+      let chart1, chart2;
+      function showErr(msg) {
+        const e = document.getElementById("err");
+        e.style.display = msg ? "block" : "none";
+        e.textContent = msg || "";
+      }
+      function render(data) {
+        document.getElementById("loading").style.display = "none";
+        document.getElementById("main").style.display = "block";
+        const s = data.summary;
+        document.getElementById("stats").innerHTML = `
+          <div class="stat card"><span class="l">Income</span><span class="v good">${fmt(s.total_income)}</span></div>
+          <div class="stat card"><span class="l">Expenses</span><span class="v">${fmt(s.total_expenses)}</span></div>
+          <div class="stat card"><span class="l">Net</span><span class="v ${s.net >= 0 ? "good" : ""}">${fmt(s.net)}</span></div>
+          <div class="stat card"><span class="l">Net forecast · next month</span><span class="v accent">${fmt(data.forecast_next_month_net)}</span></div>`;
+        const al = document.getElementById("alerts");
+        al.innerHTML = "";
+        (data.alerts || []).forEach((a) => {
+          const li = document.createElement("li");
+          li.innerHTML = `<strong>${a.title}</strong><span>${a.detail}</span>`;
+          al.appendChild(li);
+        });
+        if (!data.alerts || !data.alerts.length) {
+          const li = document.createElement("li");
+          li.textContent = "No automated alerts.";
+          al.appendChild(li);
+        }
+        const m = data.monthly || [];
+        const labels = m.map((x) => (x.month || "").slice(0, 7));
+        if (chart1) chart1.destroy();
+        chart1 = new Chart(document.getElementById("c1"), {
+          type: "line",
+          data: {
+            labels,
+            datasets: [
+              { label: "Income", data: m.map((x) => x.income), borderColor: "#4ade80", tension: 0.2 },
+              { label: "Expenses", data: m.map((x) => x.expenses), borderColor: "#f97316", tension: 0.2 },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { left: 4, right: 12, top: 4, bottom: 4 } },
+            plugins: {
+              legend: {
+                position: "bottom",
+                labels: { color: "#e8eef5", boxWidth: 10, padding: 12, font: { size: 11 } },
+              },
+            },
+            scales: {
+              x: { ticks: { color: "#8b9cb3", maxRotation: 45 }, grid: { color: "#2d3a4d" } },
+              y: { ticks: { color: "#8b9cb3" }, grid: { color: "#2d3a4d" } },
+            },
+          },
+        });
+        const cats = (data.by_category || []).slice(0, 8);
+        const shortCat = (s) => {
+          const t = String(s || "");
+          return t.length > 18 ? t.slice(0, 16) + "…" : t;
+        };
+        if (chart2) chart2.destroy();
+        chart2 = new Chart(document.getElementById("c2"), {
+          type: "bar",
+          data: {
+            labels: cats.map((c) => shortCat(c.category)),
+            datasets: [{ label: "Spent", data: cats.map((c) => c.total), backgroundColor: "#3d9eff" }],
+          },
+          options: {
+            indexAxis: "y",
+            responsive: true,
+            maintainAspectRatio: false,
+            layout: { padding: { left: 4, right: 12, top: 4, bottom: 4 } },
+            plugins: { legend: { display: false }, tooltip: { callbacks: { title: (items) => cats[items[0].dataIndex]?.category || "" } } },
+            scales: {
+              x: { ticks: { color: "#8b9cb3" }, grid: { color: "#2d3a4d" } },
+              y: { ticks: { color: "#8b9cb3" }, grid: { color: "#2d3a4d" } },
+            },
+          },
+        });
+        const tot = cats.reduce((a, c) => a + c.total, 0);
+        document.getElementById("table").innerHTML =
+          `<table><thead><tr><th>Category</th><th>Amount</th><th>Share</th></tr></thead><tbody>` +
+          cats
+            .map(
+              (c) =>
+                `<tr><td>${c.category}</td><td>${fmt(c.total)}</td><td>${tot > 0 ? ((c.total / tot) * 100).toFixed(1) : "—"}%</td></tr>`
+            )
+            .join("") +
+          `</tbody></table>`;
+      }
+      async function load() {
+        showErr("");
+        document.getElementById("loading").style.display = "block";
+        try {
+          const r = await fetch("/api/insights");
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || r.statusText);
+          render(j);
+        } catch (e) {
+          document.getElementById("loading").style.display = "none";
+          showErr(e.message || String(e));
+        }
+      }
+      document.getElementById("refresh").addEventListener("click", load);
+      document.getElementById("file").addEventListener("change", async (ev) => {
+        const f = ev.target.files[0];
+        ev.target.value = "";
+        if (!f) return;
+        const msg = document.getElementById("upmsg");
+        msg.textContent = "Uploading…";
+        const fd = new FormData();
+        fd.append("file", f);
+        try {
+          const r = await fetch("/api/upload", { method: "POST", body: fd });
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || r.statusText);
+          msg.textContent = j.message || "OK";
+          await load();
+        } catch (e) {
+          msg.textContent = e.message || String(e);
+        }
+      });
+      load();
+    </script>
+  </body>
+</html>
